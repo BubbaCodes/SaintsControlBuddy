@@ -30,10 +30,6 @@ public final class ControllerLabels {
             case SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER -> "right_shoulder";
             case SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_STICK -> "left_stick_click";
             case SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_STICK -> "right_stick_click";
-            case SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_UP -> "dpad_up";
-            case SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_DOWN -> "dpad_down";
-            case SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_LEFT -> "dpad_left";
-            case SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_RIGHT -> "dpad_right";
             case SDLGamepad.SDL_GAMEPAD_BUTTON_START -> "start";
             case SDLGamepad.SDL_GAMEPAD_BUTTON_BACK -> "back";
             case ControllerBindings.RIGHT_TRIGGER -> "right_trigger";
@@ -43,9 +39,6 @@ public final class ControllerLabels {
         if (key == null) {
             String sdlName = SDLGamepad.SDL_GetGamepadStringForButton(binding);
             return Component.literal(sdlName == null ? Integer.toString(binding) : sdlName.replace('_', ' '));
-        }
-        if (key.startsWith("dpad_")) {
-            return Component.translatable("controller.saintscontrolbuddy.label." + key);
         }
         return Component.translatable("controller.saintscontrolbuddy.label." + family + "." + key);
     }

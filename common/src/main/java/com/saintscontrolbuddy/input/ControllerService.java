@@ -23,6 +23,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import com.saintscontrolbuddy.ui.ControllerScreen;
 import org.lwjgl.sdl.SDLError;
@@ -442,6 +443,18 @@ public final class ControllerService {
             }
             if (newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
                 controllerScreen.changeSection(1);
+                return;
+            }
+        }
+        if (screen instanceof CreateWorldScreen) {
+            if (newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
+                cursor.resetVirtual(client);
+                WorldCreationControls.switchTab(screen, true);
+                return;
+            }
+            if (newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
+                cursor.resetVirtual(client);
+                WorldCreationControls.switchTab(screen, false);
                 return;
             }
         }

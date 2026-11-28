@@ -5,6 +5,7 @@ import org.lwjgl.sdl.SDLGamepad;
 public final class ControllerIcons {
     public static final int LEFT_STICK = 40;
     public static final int RIGHT_STICK = 41;
+    public static final int DPAD = 42;
     private static final int FIRST_GLYPH = 0xE000;
 
     private ControllerIcons() {
@@ -49,7 +50,7 @@ public final class ControllerIcons {
     }
 
     public static String glyph(int index) {
-        if (index < 0 || index >= 42) {
+        if (index < 0 || index > DPAD) {
             throw new IllegalArgumentException("Invalid controller icon index: " + index);
         }
         return Character.toString(FIRST_GLYPH + index);

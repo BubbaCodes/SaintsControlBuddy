@@ -1,6 +1,8 @@
 package com.saintscontrolbuddy.mixin;
 
 import com.saintscontrolbuddy.input.ControllerService;
+import com.saintscontrolbuddy.input.ControllerIcons;
+import com.saintscontrolbuddy.input.ControllerLabels;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -42,6 +44,7 @@ public abstract class ScreenMixin {
                         service.buttonLabel(com.saintscontrolbuddy.input.ControllerBindings.LEFT_TRIGGER),
                         service.buttonLabel(com.saintscontrolbuddy.input.ControllerBindings.RIGHT_TRIGGER),
                         service.buttonLabel(SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_STICK),
+                        ControllerLabels.icon(ControllerIcons.DPAD),
                         service.buttonLabel(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH),
                         service.buttonLabel(SDLGamepad.SDL_GAMEPAD_BUTTON_WEST),
                         service.buttonLabel(SDLGamepad.SDL_GAMEPAD_BUTTON_EAST));

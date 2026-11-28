@@ -68,6 +68,8 @@ Availability depends on the controller, firmware, connection mode and driver.
   or either stick to move the cursor freely.
 - On other screens, the right stick moves the virtual cursor; the D-pad and
   left stick continue to navigate focused controls.
+- On the Create New World screen, the left and right shoulder buttons switch
+  between the Game, World and More tabs.
 - The bottom face button (Xbox A / PlayStation Cross / Switch B) clicks or
   holds the left mouse button. The left face button (X / Square / Y) clicks or
   holds the right mouse button. In inventories, the top face button (Y /
