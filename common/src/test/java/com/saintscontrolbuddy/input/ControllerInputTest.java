@@ -1,0 +1,83 @@
+package com.saintscontrolbuddy.input;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.lwjgl.sdl.SDLGamepad;
+
+class ControllerInputTest {
+    @Test
+    void defaultsUsePhysicalFacePositionsAcrossControllerFamilies() {
+        ControllerBindings bindings = new ControllerBindings();
+        assertEquals(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH, bindings.get(ControllerAction.JUMP));
+        assertEquals(SDLGamepad.SDL_GAMEPAD_BUTTON_EAST, bindings.get(ControllerAction.SNEAK));
+        assertEquals(SDLGamepad.SDL_GAMEPAD_BUTTON_NORTH, bindings.get(ControllerAction.INVENTORY));
+        assertEquals(ControllerBindings.RIGHT_TRIGGER, bindings.get(ControllerAction.ATTACK));
+        assertEquals(ControllerBindings.LEFT_TRIGGER, bindings.get(ControllerAction.USE));
+    }
+
+    @Test
+    void supportsIndependentRawButtonsAndRejectsInvalidInputs() {
+        ControllerBindings bindings = new ControllerBindings();
+        int extra = ControllerBindings.RAW_BUTTON_BASE + 20;
+        bindings.set(ControllerAction.JUMP, extra);
+        assertTrue(bindings.pressed(ControllerAction.JUMP, Set.of(extra)));
+        assertFalse(bindings.pressed(ControllerAction.JUMP, Set.of(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH)));
+        assertThrows(IllegalArgumentException.class, () -> bindings.set(ControllerAction.JUMP, -1));
+        assertThrows(IllegalArgumentException.class, () -> bindings.set(ControllerAction.JUMP, 999));
+    }
+
+    @Test
+    void deadzoneAndAxisEndpointsAreScaled() {
+        assertEquals(0, ControllerMath.axis((short) 6553, 0.2F), 0.0001F);
+        assertEquals(1, ControllerMath.axis(Short.MAX_VALUE, 0.2F), 0.0001F);
+        assertEquals(-1, ControllerMath.axis(Short.MIN_VALUE, 0.2F), 0.0001F);
+        assertEquals(0.5F, ControllerMath.axis((short) 19660, 0.2F), 0.0001F);
+    }
+
+    @Test
+    void analogMovementCombinesKeyboardAndNormalizesDiagonals() {
+        float[] partial = ControllerMath.movement(0, 0, 0.5F, -0.25F);
+        assertEquals(-0.5F, partial[0]);
+        assertEquals(0.25F, partial[1]);
+        float[] diagonal = ControllerMath.movement(0, 1, -1, 0);
+        assertEquals(1.0F, Math.sqrt(diagonal[0] * diagonal[0] + diagonal[1] * diagonal[1]), 0.0001F);
+        assertEquals(0, ControllerMath.movement(1, 0, 1, 0)[0]);
+    }
+
+    @Test
+    void movementSensitivityScalesAndClampsStickWithoutChangingDirection() {
+        assertEquals(0.5F, ControllerMath.movementAxis(0.5F, 100), 0.0001F);
+        assertEquals(0.125F, ControllerMath.movementAxis(0.5F, 25), 0.0001F);
+        assertEquals(-1.0F, ControllerMath.movementAxis(-0.75F, 200), 0.0001F);
+        assertEquals(0.0F, ControllerMath.movementAxis(0, 200), 0.0001F);
+    }
+
+    @Test
+    void cursorSensitivityScalesSpeedAndPreservesDefault() {
+        assertEquals(6.0, ControllerMath.cursorDistance(0.5F, 100), 0.0001);
+        assertEquals(1.5, ControllerMath.cursorDistance(0.5F, 25), 0.0001);
+        assertEquals(-12.0, ControllerMath.cursorDistance(-0.5F, 200), 0.0001);
+    }
+
+    @Test
+    void lookSpeedIsFrameRateIndependentAndFasterAtDefault() {
+        double sixtyFrames = 60 * ControllerMath.lookDelta(1, 8, 1.0 / 60);
+        double oneHundredFortyFourFrames = 144 * ControllerMath.lookDelta(1, 8, 1.0 / 144);
+        assertEquals(sixtyFrames, oneHundredFortyFourFrames, 0.0001);
+        assertEquals(144, sixtyFrames * 0.15, 0.0001);
+        assertEquals(-sixtyFrames / 2, 60 * ControllerMath.lookDelta(-0.5F, 8, 1.0 / 60), 0.0001);
+        assertEquals(sixtyFrames * 2, 60 * ControllerMath.lookDelta(1, 16, 1.0 / 60), 0.0001);
+    }
+
+    @Test
+    void lookDeltaLimitsLongAndInvalidFrameIntervals() {
+        assertEquals(0, ControllerMath.lookDelta(1, 8, -1), 0.0001);
+        assertEquals(96, ControllerMath.lookDelta(1, 8, 1), 0.0001);
+        assertEquals(0, ControllerMath.lookDelta(0, 8, 0.1), 0.0001);
+    }
+}

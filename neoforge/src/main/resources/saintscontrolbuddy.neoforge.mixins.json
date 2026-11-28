@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.saintscontrolbuddy.neoforge.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ToggleKeyMappingMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
