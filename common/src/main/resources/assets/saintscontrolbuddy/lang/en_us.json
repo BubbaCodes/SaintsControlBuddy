@@ -93,5 +93,6 @@
   "controller.saintscontrolbuddy.use": "Use",
   "controller.saintscontrolbuddy.hotbar_previous": "Previous hotbar",
   "controller.saintscontrolbuddy.hotbar_next": "Next hotbar",
-  "controller.saintscontrolbuddy.pause": "Pause"
+  "controller.saintscontrolbuddy.pause": "Pause",
+  "controller.saintscontrolbuddy.voxelmap": "VoxelMap world map"
 }

@@ -43,6 +43,7 @@ public final class ControllerService {
     private static ControllerService instance;
     private final Minecraft client;
     private final VirtualCursor cursor = new VirtualCursor();
+    private final VoxelMapControls voxelMap = new VoxelMapControls();
     private final ControllerBindings bindings = new ControllerBindings();
     private final ControllerToggle sneakToggle = new ControllerToggle();
     private final ControllerToggle sprintToggle = new ControllerToggle();
@@ -109,6 +110,7 @@ public final class ControllerService {
     }
 
     private void physicalInput() {
+        voxelMap.release();
         if (initialized && enabled && gamepad != 0 && SDLGamepad.SDL_GamepadConnected(gamepad)) {
             handoffAxes = stickAxes();
             physicalInputMode = true;
@@ -229,6 +231,7 @@ public final class ControllerService {
     public void setEnabled(boolean value) {
         enabled = value;
         if (!value) {
+            voxelMap.release();
             cursor.deactivate(client);
         }
         clearInput();
@@ -330,6 +333,7 @@ public final class ControllerService {
         moveX = 0;
         moveY = 0;
         if (!enabled || gamepad == 0 || !client.isWindowActive() || client.gui.overlay() != null) {
+            voxelMap.release();
             cursor.deactivate(client);
             sneakToggle.reset();
             sprintToggle.reset();
@@ -338,6 +342,9 @@ public final class ControllerService {
             return;
         }
         Screen screen = client.gui.screen();
+        if (!VoxelMapControls.isWorldMap(screen)) {
+            voxelMap.release();
+        }
         float[] axes = stickAxes();
         boolean controllerActivity = physicalInputMode
                 ? ControllerActivity.detectedAfterHandoff(inputs, previousInputs, axes, handoffAxes)
@@ -499,16 +506,26 @@ public final class ControllerService {
             }
         }
         boolean container = screen instanceof AbstractContainerScreen<?>;
+        boolean voxelWorldMap = VoxelMapControls.isWorldMap(screen);
         int direction = 0;
         float x = axis(SDLGamepad.SDL_GAMEPAD_AXIS_LEFTX);
         float y = axis(SDLGamepad.SDL_GAMEPAD_AXIS_LEFTY);
-        if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_UP) || !container && y < -0.5F) {
+        if (voxelWorldMap) {
+            voxelMap.update(screen, x, y, client.options.keyUp, client.options.keyDown,
+                    client.options.keyLeft, client.options.keyRight);
+            if (newPress(ControllerBindings.LEFT_TRIGGER) || newPress(ControllerBindings.RIGHT_TRIGGER)) {
+                double zoom = newPress(ControllerBindings.RIGHT_TRIGGER) ? 1 : -1;
+                screen.mouseScrolled(client.mouseHandler.getScaledXPos(client.getWindow()),
+                        client.mouseHandler.getScaledYPos(client.getWindow()), 0, zoom);
+            }
+        }
+        if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_UP) || !container && !voxelWorldMap && y < -0.5F) {
             direction = 1;
-        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_DOWN) || !container && y > 0.5F) {
+        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_DOWN) || !container && !voxelWorldMap && y > 0.5F) {
             direction = 2;
-        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_LEFT) || !container && x < -0.5F) {
+        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_LEFT) || !container && !voxelWorldMap && x < -0.5F) {
             direction = 3;
-        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || !container && x > 0.5F) {
+        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || !container && !voxelWorldMap && x > 0.5F) {
             direction = 4;
         }
         if (direction == 0) {
@@ -547,6 +564,9 @@ public final class ControllerService {
         navigationDirection = direction;
         float cursorX = axis(SDLGamepad.SDL_GAMEPAD_AXIS_RIGHTX);
         float cursorY = axis(SDLGamepad.SDL_GAMEPAD_AXIS_RIGHTY);
+        if (voxelWorldMap && (cursorX != 0 || cursorY != 0) && client.mouseHandler.isMouseGrabbed()) {
+            client.mouseHandler.releaseMouse();
+        }
         if (container && cursorX == 0 && cursorY == 0) {
             cursorX = x;
             cursorY = y;
@@ -647,6 +667,7 @@ public final class ControllerService {
     }
 
     private void closeGamepad() {
+        voxelMap.release();
         cursor.deactivate(client);
         if (gamepad != 0) {
             SDLGamepad.SDL_CloseGamepad(gamepad);

@@ -45,6 +45,7 @@ letters, so the bottom face button is Xbox A, PlayStation Cross or Switch B:
 | Sprint | Left stick click |
 | Previous / next hotbar slot | Left / right shoulder |
 | Perspective / drop / chat | D-pad up / down / right |
+| VoxelMap world map (when installed) | D-pad left |
 | Pause | Start / Menu |
 
 The second **Input Settings** page includes Minecraft's Sneak, Sprint,
@@ -86,6 +87,15 @@ crosshair. Using the controller again switches back. During gameplay,
 Minecraft keeps its normal captured-mouse behavior.
 Laptop trackpad movement, taps/clicks and scrolling are handled as mouse input
 when reported by the operating system.
+
+With VoxelMap Updated installed for Minecraft 26.3, the VoxelMap world map
+binding opens its map and can be changed in Button Mappings. On the world map,
+use the left stick to pan, triggers to zoom, and the right stick to move the
+cursor. Use the bottom and left face buttons to click and open map context
+menus; the right face button goes back. The D-pad navigates screen controls.
+Panning uses Minecraft's current movement key bindings, which must be keyboard
+keys. Waypoint names and coordinate entry still require a keyboard. If the
+default map shortcut conflicts with an existing custom binding, rebind it.
 
 In the inventory, crafting table and other vanilla recipe-book screens, press
 View / Share / Minus (the controller's back button) to open or close the recipe
