@@ -91,6 +91,7 @@ public final class ControllerScreen extends Screen {
             addRenderableWidget(minecraft.options.toggleSprint().createButton(minecraft.options, x, 76, 200));
             addRenderableWidget(minecraft.options.toggleAttack().createButton(minecraft.options, x, 98, 200));
             addRenderableWidget(minecraft.options.toggleUse().createButton(minecraft.options, x, 120, 200));
+            addRenderableWidget(rainbowOutlineButton(service).bounds(x, 142, 200, 20).build());
         } else {
             addRenderableWidget(Button.builder(Component.translatable("screen.saintscontrolbuddy.deadzone",
                             Math.round(service.deadzone() * 100)),
@@ -229,6 +230,18 @@ public final class ControllerScreen extends Screen {
 
     private Component onOff(boolean enabled) {
         return Component.translatable(enabled ? "options.on" : "options.off");
+    }
+
+    public static Button.Builder rainbowOutlineButton(ControllerService service) {
+        return Button.builder(rainbowOutlineLabel(service), button -> {
+            service.setRainbowBlockOutline(!service.rainbowBlockOutline());
+            button.setMessage(rainbowOutlineLabel(service));
+        });
+    }
+
+    private static Component rainbowOutlineLabel(ControllerService service) {
+        return Component.translatable("screen.saintscontrolbuddy.rainbow_block_outline",
+                Component.translatable(service.rainbowBlockOutline() ? "options.on" : "options.off"));
     }
 
     @Override

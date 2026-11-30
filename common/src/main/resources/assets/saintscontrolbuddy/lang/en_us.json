@@ -11,6 +11,7 @@
   "screen.saintscontrolbuddy.movement_sensitivity": "Movement sensitivity: %s%%",
   "screen.saintscontrolbuddy.cursor_sensitivity": "Cursor speed: %s%%",
   "screen.saintscontrolbuddy.invert_y": "Invert look Y: %s",
+  "screen.saintscontrolbuddy.rainbow_block_outline": "Rainbow block outline: %s",
   "screen.saintscontrolbuddy.mappings": "Button mappings",
   "screen.saintscontrolbuddy.devices": "Controller",
   "screen.saintscontrolbuddy.input": "Input settings",

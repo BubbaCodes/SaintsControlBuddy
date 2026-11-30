@@ -11,6 +11,20 @@ import org.lwjgl.sdl.SDLGamepad;
 
 class ControllerInputTest {
     @Test
+    void rainbowOutlineVariesAcrossPositionAndMovesContinuously() {
+        int red = RainbowBlockOutline.color(0, 0, 0, 0);
+        assertEquals(0xFFFF0000, red);
+        assertEquals(0xFF00FFFF, RainbowBlockOutline.color(1, 0, 0, 0));
+        assertEquals(0xFF00FFFF, RainbowBlockOutline.color(0, 0, 0, 4_000_000_000L));
+        assertEquals(red, RainbowBlockOutline.color(0, 0, 0, 8_000_000_000L));
+        int beforeWrap = RainbowBlockOutline.color(0, 0, 0, 7_999_999_999L);
+        assertEquals(0xFF, beforeWrap >>> 24);
+        assertTrue((beforeWrap >>> 16 & 0xFF) >= 254);
+        assertTrue((beforeWrap & 0xFF) <= 1);
+        assertEquals(beforeWrap, RainbowBlockOutline.color(0, 0, 0, -1));
+    }
+
+    @Test
     void defaultsUsePhysicalFacePositionsAcrossControllerFamilies() {
         ControllerBindings bindings = new ControllerBindings();
         assertEquals(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH, bindings.get(ControllerAction.JUMP));

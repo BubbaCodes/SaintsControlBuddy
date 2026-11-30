@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "com.saintscontrolbuddy.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["MinecraftMixin", "KeyMappingMixin", "KeyboardInputMixin", "KeyboardHandlerMixin", "ContainerScreenAccessor", "RecipeBookScreenAccessor", "RecipeBookAccessor", "RecipeBookPageAccessor", "RecipeOverlayAccessor", "OptionsSubScreenAccessor", "GuiMixin", "MouseHandlerMixin", "ScreenMixin", "TutorialToastMixin"],
+  "client": ["MinecraftMixin", "KeyMappingMixin", "KeyboardInputMixin", "KeyboardHandlerMixin", "ContainerScreenAccessor", "RecipeBookScreenAccessor", "RecipeBookAccessor", "RecipeBookPageAccessor", "RecipeOverlayAccessor", "OptionsSubScreenAccessor", "GuiMixin", "MouseHandlerMixin", "ScreenMixin", "TutorialToastMixin", "BlockOutlineMixin", "AccessibilityOptionsMixin"],
   "injectors": {
     "defaultRequire": 1
   }

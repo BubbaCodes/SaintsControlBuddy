@@ -65,6 +65,12 @@ controller type and face-button labels where available. Supported Xbox,
 PlayStation, Switch and other gamepads depend on SDL's device mappings and the
 operating system.
 
+The optional **Rainbow block outline** in Minecraft's Accessibility Settings
+and the second controller Input Settings page adds a multicolored rainbow
+that moves around the targeted block's outline over eight seconds. It is off by default and
+works with keyboard and mouse as well as a controller. Minecraft's high-contrast
+outline backing remains available.
+
 Independently reported extra buttons can be bound using the raw-button input.
 A paddle that duplicates another button cannot be distinguished by the mod.
 For example, the Nacon Revolution X Unlimited's PC software can assign keyboard
@@ -112,6 +118,12 @@ In VoxelMap Options, the shoulder buttons switch categories and the D-pad
 moves among the selected category's options, scrolling as needed. Use the
 bottom face button to activate an option; use left or right to adjust a
 focused slider. Key-binding capture and text fields still require
+a keyboard.
+
+In Xaero's Minimap and World Map settings, the shoulder buttons change pages and the D-pad
+moves among controls. Use the bottom face button to activate a control or cycle
+a profile selector, and left or right to adjust a focused slider. The virtual
+cursor remains available for other screens; searching and text entry require
 a keyboard.
 
 In the inventory, crafting table and other vanilla recipe-book screens, press

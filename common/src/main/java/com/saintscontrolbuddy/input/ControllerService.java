@@ -45,6 +45,7 @@ public final class ControllerService {
     private final VirtualCursor cursor = new VirtualCursor();
     private final VoxelMapControls voxelMap = new VoxelMapControls();
     private final VoxelMapOptionsControls voxelOptions = new VoxelMapOptionsControls();
+    private final XaeroSettingsControls xaeroSettingsControls = new XaeroSettingsControls();
     private final ControllerBindings bindings = new ControllerBindings();
     private final GameplayBindings gameplayBindings = new GameplayBindings();
     private final MapZoomControls mapZoom = new MapZoomControls();
@@ -68,6 +69,7 @@ public final class ControllerService {
     private int movementSensitivity = 100;
     private int cursorSensitivity = 100;
     private boolean invertY;
+    private boolean rainbowBlockOutline;
     private float moveX;
     private float moveY;
     private boolean enabled = true;
@@ -236,6 +238,10 @@ public final class ControllerService {
         return invertY;
     }
 
+    public boolean rainbowBlockOutline() {
+        return rainbowBlockOutline;
+    }
+
     public ControllerBindings bindings() {
         return bindings;
     }
@@ -272,6 +278,11 @@ public final class ControllerService {
 
     public void setInvertY(boolean value) {
         invertY = value;
+        save();
+    }
+
+    public void setRainbowBlockOutline(boolean value) {
+        rainbowBlockOutline = value;
         save();
     }
 
@@ -463,6 +474,7 @@ public final class ControllerService {
 
     private void navigateScreen(Minecraft client, Screen screen) {
         boolean voxelSettings = VoxelMapOptionsControls.isOptions(screen) && voxelOptions.available(screen);
+        boolean xaeroSettings = XaeroSettingsControls.isSettings(screen);
         if (screen instanceof ControllerScreen controllerScreen && controllerScreen.waitingForInput()) {
             cursor.resetVirtual(client);
             navigationDirection = 0;
@@ -499,15 +511,12 @@ public final class ControllerService {
                 return;
             }
         }
-        if (voxelSettings) {
-            if (newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
+        if (voxelSettings || xaeroSettings) {
+            int shoulderDirection = newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ? -1
+                    : newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? 1 : 0;
+            if (shoulderDirection != 0) {
                 cursor.resetVirtual(client);
-                voxelOptions.changeCategory(screen, -1);
-                return;
-            }
-            if (newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
-                cursor.resetVirtual(client);
-                voxelOptions.changeCategory(screen, 1);
+                handleMapSettingsShoulder(screen, voxelSettings, shoulderDirection, voxelOptions, xaeroSettingsControls);
                 return;
             }
         }
@@ -625,6 +634,9 @@ public final class ControllerService {
             if (voxelSettings) {
                 cursor.resetVirtual(client);
                 voxelOptions.navigate(screen, direction);
+            } else if (xaeroSettings) {
+                cursor.resetVirtual(client);
+                xaeroSettingsControls.navigate(screen, direction);
             } else if (screen instanceof AbstractContainerScreen<?> inventory) {
                 if (screen instanceof AbstractRecipeBookScreen<?> recipeScreen && RecipeBookControls.visible(recipeScreen)) {
                     switch (direction) {
@@ -696,6 +708,15 @@ public final class ControllerService {
                 || newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_START)) {
             cursor.resetVirtual(client);
             key(screen, SDLScancode.SDL_SCANCODE_ESCAPE, SDLKeycode.SDLK_ESCAPE);
+        }
+    }
+
+    static void handleMapSettingsShoulder(Screen screen, boolean voxelSettings, int direction,
+                                          VoxelMapOptionsControls voxelOptions, XaeroSettingsControls xaeroSettings) {
+        if (voxelSettings) {
+            voxelOptions.changeCategory(screen, direction);
+        } else {
+            xaeroSettings.changePage(screen, direction);
         }
     }
 
@@ -803,12 +824,14 @@ public final class ControllerService {
             }
             boolean loadedEnabled = readBoolean(properties, "enabled", true);
             boolean loadedInvertY = readBoolean(properties, "invertY", false);
+            boolean loadedRainbowBlockOutline = readBoolean(properties, "rainbowBlockOutline", false);
             deadzone = loadedDeadzone;
             sensitivity = loadedSensitivity;
             movementSensitivity = loadedMovementSensitivity;
             cursorSensitivity = loadedCursorSensitivity;
             enabled = loadedEnabled;
             invertY = loadedInvertY;
+            rainbowBlockOutline = loadedRainbowBlockOutline;
             for (ControllerAction action : ControllerAction.values()) {
                 bindings.set(action, loadedBindings.get(action), loadedBindings.modifier(action));
             }
@@ -829,6 +852,7 @@ public final class ControllerService {
         properties.setProperty("movementSensitivity", Integer.toString(movementSensitivity));
         properties.setProperty("cursorSensitivity", Integer.toString(cursorSensitivity));
         properties.setProperty("invertY", Boolean.toString(invertY));
+        properties.setProperty("rainbowBlockOutline", Boolean.toString(rainbowBlockOutline));
         properties.setProperty("enabled", Boolean.toString(enabled));
         for (ControllerAction action : ControllerAction.values()) {
             properties.setProperty("binding." + action.name(), Integer.toString(bindings.get(action)));
