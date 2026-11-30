@@ -72,12 +72,19 @@ public final class VirtualCursor {
         if (x == 0 && y == 0) {
             return;
         }
+
         activate(client, current);
         Window window = client.getWindow();
         double scaleX = (double) window.getScreenWidth() / window.getGuiScaledWidth();
         double scaleY = (double) window.getScreenHeight() / window.getGuiScaledHeight();
         moveTo(client, current, client.mouseHandler.xpos() + ControllerMath.cursorDistance(x, sensitivityPercent) * scaleX,
                 client.mouseHandler.ypos() + ControllerMath.cursorDistance(y, sensitivityPercent) * scaleY);
+    }
+
+    public void center(Minecraft client, Screen current) {
+        activate(client, current);
+        Window window = client.getWindow();
+        moveTo(client, current, window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
     }
 
     public void snap(Minecraft client, AbstractContainerScreen<?> current, int dx, int dy) {

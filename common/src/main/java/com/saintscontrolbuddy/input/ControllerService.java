@@ -45,6 +45,8 @@ public final class ControllerService {
     private final VirtualCursor cursor = new VirtualCursor();
     private final VoxelMapControls voxelMap = new VoxelMapControls();
     private final ControllerBindings bindings = new ControllerBindings();
+    private final GameplayBindings gameplayBindings = new GameplayBindings();
+    private final MapZoomControls mapZoom = new MapZoomControls();
     private final ControllerToggle sneakToggle = new ControllerToggle();
     private final ControllerToggle sprintToggle = new ControllerToggle();
     private final ControllerToggle attackToggle = new ControllerToggle();
@@ -53,6 +55,7 @@ public final class ControllerService {
     private final Set<ControllerAction> clicks = new HashSet<>();
     private Set<Integer> previousInputs = Set.of();
     private Set<Integer> inputs = Set.of();
+    private Set<ControllerAction> previousGameplay = Set.of();
     private final Path configPath;
     private boolean initialized;
     private long gamepad;
@@ -75,6 +78,8 @@ public final class ControllerService {
     private float[] handoffAxes = new float[4];
     private int navigationDirection;
     private int navigationTicks;
+    private boolean xaeroPanning;
+    private Screen currentMap;
 
     private ControllerService(Minecraft client) {
         this.client = client;
@@ -111,6 +116,8 @@ public final class ControllerService {
 
     private void physicalInput() {
         voxelMap.release();
+        xaeroPanning = false;
+        mapZoom.reset();
         if (initialized && enabled && gamepad != 0 && SDLGamepad.SDL_GamepadConnected(gamepad)) {
             handoffAxes = stickAxes();
             physicalInputMode = true;
@@ -184,7 +191,11 @@ public final class ControllerService {
     }
 
     public net.minecraft.network.chat.Component actionLabel(ControllerAction action) {
-        return buttonLabel(bindings.get(action));
+        if (bindings.modifier(action) == ControllerBindings.NO_MODIFIER) {
+            return buttonLabel(bindings.get(action));
+        }
+        return net.minecraft.network.chat.Component.translatable("screen.saintscontrolbuddy.combo",
+                buttonLabel(bindings.modifier(action)), buttonLabel(bindings.get(action)));
     }
 
     public boolean openingKeyboardControls() {
@@ -264,7 +275,11 @@ public final class ControllerService {
     }
 
     public void bind(ControllerAction action, int input) {
-        bindings.set(action, input);
+        bind(action, input, ControllerBindings.NO_MODIFIER);
+    }
+
+    public void bind(ControllerAction action, int input, int modifier) {
+        bindings.set(action, input, modifier);
         clearInput();
         save();
     }
@@ -333,6 +348,10 @@ public final class ControllerService {
         moveX = 0;
         moveY = 0;
         if (!enabled || gamepad == 0 || !client.isWindowActive() || client.gui.overlay() != null) {
+            gameplayBindings.clear();
+            previousGameplay = Set.of();
+            xaeroPanning = false;
+            mapZoom.reset();
             voxelMap.release();
             cursor.deactivate(client);
             sneakToggle.reset();
@@ -362,6 +381,8 @@ public final class ControllerService {
         }
         cursor.synchronize(client, screen);
         if (screen != null) {
+            gameplayBindings.clear();
+            previousGameplay = Set.of();
             if (!client.options.toggleCrouch().get()) {
                 sneakToggle.reset();
             }
@@ -374,6 +395,8 @@ public final class ControllerService {
             return;
         }
         cursor.resetVirtual(client);
+        xaeroPanning = false;
+        mapZoom.reset();
         navigationDirection = 0;
         navigationTicks = 0;
         if (client.player == null) {
@@ -383,9 +406,10 @@ public final class ControllerService {
             useToggle.reset();
             return;
         }
+        Set<ControllerAction> activeGameplay = gameplayBindings.resolve(bindings, inputs);
         for (ControllerAction action : ControllerAction.values()) {
-            boolean pressed = bindings.pressed(action, inputs);
-            boolean justPressed = pressed && !bindings.pressed(action, previousInputs);
+            boolean pressed = activeGameplay.contains(action);
+            boolean justPressed = pressed && !previousGameplay.contains(action);
             boolean active = switch (action) {
                 case SNEAK -> sneakToggle.update(pressed, justPressed, client.options.toggleCrouch().get());
                 case SPRINT -> sprintToggle.update(pressed, justPressed, client.options.toggleSprint().get());
@@ -399,8 +423,8 @@ public final class ControllerService {
             if (click) {
                 clicks.add(action);
             }
-
         }
+        previousGameplay = activeGameplay;
         moveX = ControllerMath.movementAxis(axis(SDLGamepad.SDL_GAMEPAD_AXIS_LEFTX), movementSensitivity);
         moveY = ControllerMath.movementAxis(axis(SDLGamepad.SDL_GAMEPAD_AXIS_LEFTY), movementSensitivity);
         if (clicks.remove(ControllerAction.HOTBAR_PREVIOUS)) {
@@ -450,6 +474,14 @@ public final class ControllerService {
             }
             if (newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
                 controllerScreen.changeSection(1);
+                return;
+            }
+            if (newPress(ControllerBindings.LEFT_TRIGGER)) {
+                controllerScreen.changePage(-1);
+                return;
+            }
+            if (newPress(ControllerBindings.RIGHT_TRIGGER)) {
+                controllerScreen.changePage(1);
                 return;
             }
         }
@@ -507,9 +539,33 @@ public final class ControllerService {
         }
         boolean container = screen instanceof AbstractContainerScreen<?>;
         boolean voxelWorldMap = VoxelMapControls.isWorldMap(screen);
+        boolean xaeroWorldMap = VoxelMapControls.isXaeroMap(screen);
+        boolean worldMap = voxelWorldMap || xaeroWorldMap;
+        if (screen != currentMap) {
+            mapZoom.reset();
+            xaeroPanning = false;
+            currentMap = worldMap ? screen : null;
+        }
         int direction = 0;
         float x = axis(SDLGamepad.SDL_GAMEPAD_AXIS_LEFTX);
         float y = axis(SDLGamepad.SDL_GAMEPAD_AXIS_LEFTY);
+        float cursorX = axis(SDLGamepad.SDL_GAMEPAD_AXIS_RIGHTX);
+        float cursorY = axis(SDLGamepad.SDL_GAMEPAD_AXIS_RIGHTY);
+        if (worldMap) {
+            boolean modifier = inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+            int zoomDirection = mapZoom.update(modifier, cursorY);
+            if (zoomDirection != 0) {
+                screen.mouseScrolled(client.mouseHandler.getScaledXPos(client.getWindow()),
+                        client.mouseHandler.getScaledYPos(client.getWindow()), 0, zoomDirection);
+            }
+            if (modifier) {
+                cursorX = 0;
+                cursorY = 0;
+            }
+        } else {
+            mapZoom.reset();
+            xaeroPanning = false;
+        }
         if (voxelWorldMap) {
             voxelMap.update(screen, x, y, client.options.keyUp, client.options.keyDown,
                     client.options.keyLeft, client.options.keyRight);
@@ -519,13 +575,33 @@ public final class ControllerService {
                         client.mouseHandler.getScaledYPos(client.getWindow()), 0, zoom);
             }
         }
-        if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_UP) || !container && !voxelWorldMap && y < -0.5F) {
+        if (xaeroWorldMap) {
+            if (xaeroPanning && !cursor.holdingButton()) {
+                xaeroPanning = false;
+            }
+            boolean pan = (x != 0 || y != 0) && !inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH);
+            if (pan && !xaeroPanning && !cursor.holdingButton()) {
+                cursor.center(client, screen);
+                cursor.press(client, screen, 1, false);
+                xaeroPanning = cursor.holdingButton();
+            }
+            if (xaeroPanning && !pan) {
+                cursor.release(client, screen, 1);
+                xaeroPanning = false;
+            }
+            if (xaeroPanning) {
+                cursor.move(client, screen, x, y, cursorSensitivity);
+                cursorX = 0;
+                cursorY = 0;
+            }
+        }
+        if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_UP) || !container && !worldMap && y < -0.5F) {
             direction = 1;
-        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_DOWN) || !container && !voxelWorldMap && y > 0.5F) {
+        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_DOWN) || !container && !worldMap && y > 0.5F) {
             direction = 2;
-        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_LEFT) || !container && !voxelWorldMap && x < -0.5F) {
+        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_LEFT) || !container && !worldMap && x < -0.5F) {
             direction = 3;
-        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || !container && !voxelWorldMap && x > 0.5F) {
+        } else if (inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || !container && !worldMap && x > 0.5F) {
             direction = 4;
         }
         if (direction == 0) {
@@ -562,8 +638,6 @@ public final class ControllerService {
             }
         }
         navigationDirection = direction;
-        float cursorX = axis(SDLGamepad.SDL_GAMEPAD_AXIS_RIGHTX);
-        float cursorY = axis(SDLGamepad.SDL_GAMEPAD_AXIS_RIGHTY);
         if (voxelWorldMap && (cursorX != 0 || cursorY != 0) && client.mouseHandler.isMouseGrabbed()) {
             client.mouseHandler.releaseMouse();
         }
@@ -572,7 +646,7 @@ public final class ControllerService {
             cursorY = y;
         }
         cursor.move(client, screen, cursorX, cursorY, cursorSensitivity);
-        if (!inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH)) {
+        if (!xaeroPanning && !inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH)) {
             cursor.release(client, screen, 1);
         }
         if (!inputs.contains(SDLGamepad.SDL_GAMEPAD_BUTTON_WEST)) {
@@ -654,6 +728,8 @@ public final class ControllerService {
     }
 
     private void clearInput() {
+        gameplayBindings.clear();
+        previousGameplay = Set.of();
         inputs = Set.of();
         previousInputs = Set.of();
         down.clear();
@@ -668,6 +744,7 @@ public final class ControllerService {
 
     private void closeGamepad() {
         voxelMap.release();
+        xaeroPanning = false;
         cursor.deactivate(client);
         if (gamepad != 0) {
             SDLGamepad.SDL_CloseGamepad(gamepad);
@@ -702,7 +779,8 @@ public final class ControllerService {
             ControllerBindings loadedBindings = new ControllerBindings();
             for (ControllerAction action : ControllerAction.values()) {
                 loadedBindings.set(action, Integer.parseInt(properties.getProperty("binding." + action.name(),
-                        Integer.toString(action.defaultBinding))));
+                        Integer.toString(action.defaultBinding))), Integer.parseInt(properties.getProperty(
+                                "modifier." + action.name(), Integer.toString(ControllerBindings.NO_MODIFIER))));
             }
             boolean loadedEnabled = readBoolean(properties, "enabled", true);
             boolean loadedInvertY = readBoolean(properties, "invertY", false);
@@ -713,7 +791,7 @@ public final class ControllerService {
             enabled = loadedEnabled;
             invertY = loadedInvertY;
             for (ControllerAction action : ControllerAction.values()) {
-                bindings.set(action, loadedBindings.get(action));
+                bindings.set(action, loadedBindings.get(action), loadedBindings.modifier(action));
             }
         } catch (IOException | IllegalArgumentException exception) {
             configWritable = false;
@@ -735,6 +813,7 @@ public final class ControllerService {
         properties.setProperty("enabled", Boolean.toString(enabled));
         for (ControllerAction action : ControllerAction.values()) {
             properties.setProperty("binding." + action.name(), Integer.toString(bindings.get(action)));
+            properties.setProperty("modifier." + action.name(), Integer.toString(bindings.modifier(action)));
         }
         try {
             Files.createDirectories(configPath.getParent());

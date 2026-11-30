@@ -14,8 +14,15 @@ an enabled controller, Minecraft's Controls menu remains unchanged.
 The screen selects a connected controller or the first available controller
 automatically, and adjusts controller enablement, stick deadzone, look
 sensitivity and vertical inversion. The shoulder buttons switch between the
-Controller, Input Settings and Button Mappings sections. Open **Button mappings** and select an
-action, release all buttons, then press the desired button or trigger. The
+Controller, Input Settings and Button Mappings sections. On Input Settings
+and Button Mappings, the left and right triggers select the previous and next
+page. Open **Button mappings** and select an
+action, release all buttons, then press the desired button or trigger. Select
+**Combo** on the mappings page to bind two buttons: press and release the
+first, then press the second. Select **Single** for one-button bindings.
+Stick clicks (L3 and R3) can also be mapped. When a button is part of a
+combination, its individual action waits briefly to allow the combination;
+a quick tap still triggers the individual action. The
 settings and bindings are shared across controllers and stored in
 `config/saintscontrolbuddy.properties`. Controller selection is session-only.
 The Controller section shows an illustration for the currently active SDL
@@ -46,6 +53,7 @@ letters, so the bottom face button is Xbox A, PlayStation Cross or Switch B:
 | Previous / next hotbar slot | Left / right shoulder |
 | Perspective / drop / chat | D-pad up / down / right |
 | VoxelMap world map (when installed) | D-pad left |
+| Xaero's World Map (when installed) | View / Share / Minus |
 | Pause | Start / Menu |
 
 The second **Input Settings** page includes Minecraft's Sneak, Sprint,
@@ -88,13 +96,16 @@ Minecraft keeps its normal captured-mouse behavior.
 Laptop trackpad movement, taps/clicks and scrolling are handled as mouse input
 when reported by the operating system.
 
-With VoxelMap Updated installed for Minecraft 26.3, the VoxelMap world map
-binding opens its map and can be changed in Button Mappings. On the world map,
-use the left stick to pan, triggers to zoom, and the right stick to move the
+With VoxelMap Updated or Xaero's World Map installed for Minecraft 26.3,
+their separate world map bindings open their respective maps and can be
+changed in Button Mappings. On either world map, use the left stick to pan
+and hold the left shoulder while moving the right stick up or down to zoom.
+On VoxelMap, the triggers also zoom. Use the right stick alone to move the
 cursor. Use the bottom and left face buttons to click and open map context
 menus; the right face button goes back. The D-pad navigates screen controls.
-Panning uses Minecraft's current movement key bindings, which must be keyboard
-keys. Waypoint names and coordinate entry still require a keyboard. If the
+VoxelMap panning uses Minecraft's current movement key bindings, which must be
+keyboard keys. Xaero's map pans by dragging from the center with the cursor.
+Waypoint names and coordinate entry still require a keyboard. If a
 default map shortcut conflicts with an existing custom binding, rebind it.
 
 In the inventory, crafting table and other vanilla recipe-book screens, press

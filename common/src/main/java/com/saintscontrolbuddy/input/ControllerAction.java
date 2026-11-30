@@ -15,7 +15,8 @@ public enum ControllerAction {
     HOTBAR_PREVIOUS(null, SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_SHOULDER),
     HOTBAR_NEXT(null, SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER),
     PAUSE(null, SDLGamepad.SDL_GAMEPAD_BUTTON_START),
-    VOXELMAP("key.minimap.voxelmapMenu", SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    VOXELMAP("key.minimap.voxelmapMenu", SDLGamepad.SDL_GAMEPAD_BUTTON_DPAD_LEFT),
+    XAEROMAP("gui.xaero_open_map", SDLGamepad.SDL_GAMEPAD_BUTTON_BACK);
 
     public final String keyName;
     public final int defaultBinding;

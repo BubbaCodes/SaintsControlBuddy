@@ -10,12 +10,17 @@ import org.slf4j.LoggerFactory;
 final class VoxelMapControls {
     private static final Logger LOG = LoggerFactory.getLogger("SaintsControlBuddy");
     private static final String WORLD_MAP = "com.mamiyaotaru.voxelmap.persistent.GuiPersistentMap";
+    private static final String XAERO_MAP = "xaero.map.gui.GuiMap";
     private final KeyEvent[] held = new KeyEvent[4];
     private final boolean[] invalidHeld = new boolean[4];
     private Screen screen;
 
     static boolean isWorldMap(Screen screen) {
         return screen != null && screen.getClass().getName().equals(WORLD_MAP);
+    }
+
+    static boolean isXaeroMap(Screen screen) {
+        return screen != null && screen.getClass().getName().equals(XAERO_MAP);
     }
 
     void update(Screen current, float x, float y, KeyMapping up, KeyMapping down,

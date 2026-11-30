@@ -25,6 +25,8 @@ public final class ControllerScreen extends Screen {
     private int settingsPage;
     private ControllerAction waitingFor;
     private boolean waitForRelease;
+    private boolean combinationMode;
+    private int firstCombinationInput = ControllerBindings.NO_MODIFIER;
 
     public ControllerScreen(Screen parent) {
         super(Component.translatable("screen.saintscontrolbuddy.title"));
@@ -110,14 +112,12 @@ public final class ControllerScreen extends Screen {
                     button -> { service.setInvertY(!service.invertY()); rebuildWidgets(); }).bounds(x, 142, 200, 20).build());
         }
         Button previous = Button.builder(Component.translatable("screen.saintscontrolbuddy.previous"), button -> {
-            settingsPage = 0;
-            rebuildWidgets();
+            changePage(-1);
         }).bounds(x, 166, 95, 20).build();
         previous.active = settingsPage != 0;
         addRenderableWidget(previous);
         Button next = Button.builder(Component.translatable("screen.saintscontrolbuddy.next"), button -> {
-            settingsPage = 1;
-            rebuildWidgets();
+            changePage(1);
         }).bounds(x + 105, 166, 95, 20).build();
         next.active = settingsPage != 1;
         addRenderableWidget(next);
@@ -131,28 +131,33 @@ public final class ControllerScreen extends Screen {
             ControllerAction action = actions[i];
             Component label = Component.translatable("screen.saintscontrolbuddy.binding",
                     Component.translatable("controller.saintscontrolbuddy." + action.name().toLowerCase(java.util.Locale.ROOT)),
-                    bindingName(service.bindings().get(action)));
+                    service.actionLabel(action));
             Button button = Button.builder(label, ignored -> {
                 waitingFor = action;
                 waitForRelease = true;
+                firstCombinationInput = ControllerBindings.NO_MODIFIER;
                 rebuildWidgets();
             }).bounds(x, 54 + (i - start) * 22, 240, 20).build();
             button.active = waitingFor == null;
             addRenderableWidget(button);
         }
-        int pages = (actions.length + ACTIONS_PER_PAGE - 1) / ACTIONS_PER_PAGE;
         Button previous = Button.builder(Component.translatable("screen.saintscontrolbuddy.previous"), button -> {
-            page = (page + pages - 1) % pages;
-            rebuildWidgets();
-        }).bounds(x, 166, 115, 20).build();
+            changePage(-1);
+        }).bounds(x, 166, 75, 20).build();
         Button next = Button.builder(Component.translatable("screen.saintscontrolbuddy.next"), button -> {
-            page = (page + 1) % pages;
+            changePage(1);
+        }).bounds(x + 80, 166, 75, 20).build();
+        Button mode = Button.builder(Component.translatable(combinationMode
+                ? "screen.saintscontrolbuddy.mode_combo" : "screen.saintscontrolbuddy.mode_single"), button -> {
+            combinationMode = !combinationMode;
             rebuildWidgets();
-        }).bounds(x + 125, 166, 115, 20).build();
+        }).bounds(x + 160, 166, 80, 20).build();
         previous.active = waitingFor == null;
         next.active = waitingFor == null;
         addRenderableWidget(previous);
         addRenderableWidget(next);
+        mode.active = waitingFor == null;
+        addRenderableWidget(mode);
     }
 
     private void cycleController() {
@@ -191,10 +196,6 @@ public final class ControllerScreen extends Screen {
         return Component.literal(type == null ? device.name() : device.name() + " (" + type + ")");
     }
 
-    private Component bindingName(int binding) {
-        return service.buttonLabel(binding);
-    }
-
     public boolean waitingForInput() {
         return waitingFor != null;
     }
@@ -208,6 +209,21 @@ public final class ControllerScreen extends Screen {
         devicePage = section == 0;
         mappingPage = section == 2;
         page = 0;
+        rebuildWidgets();
+    }
+
+    public void changePage(int direction) {
+        if (waitingFor != null) {
+            return;
+        }
+        if (mappingPage) {
+            int pages = (ControllerAction.values().length + ACTIONS_PER_PAGE - 1) / ACTIONS_PER_PAGE;
+            page = Math.floorMod(page + direction, pages);
+        } else if (!devicePage) {
+            settingsPage = Math.max(0, Math.min(1, settingsPage + direction));
+        } else {
+            return;
+        }
         rebuildWidgets();
     }
 
@@ -229,8 +245,15 @@ public final class ControllerScreen extends Screen {
             return;
         }
         pressed.stream().min(Comparator.naturalOrder()).ifPresent(input -> {
-            service.bind(waitingFor, input);
-            waitingFor = null;
+            if (combinationMode && firstCombinationInput == ControllerBindings.NO_MODIFIER) {
+                firstCombinationInput = input;
+                waitForRelease = true;
+            } else if (combinationMode && firstCombinationInput == input) {
+                waitForRelease = true;
+            } else {
+                service.bind(waitingFor, input, firstCombinationInput);
+                waitingFor = null;
+            }
             rebuildWidgets();
         });
     }
@@ -242,15 +265,26 @@ public final class ControllerScreen extends Screen {
         Component status = null;
         int color = 0xFFFFFFFF;
         if (waitingFor != null) {
-            status = Component.translatable("screen.saintscontrolbuddy.press_button");
+            status = Component.translatable(combinationMode
+                    ? firstCombinationInput == ControllerBindings.NO_MODIFIER
+                            ? "screen.saintscontrolbuddy.press_combo_first" : "screen.saintscontrolbuddy.press_combo_second"
+                    : "screen.saintscontrolbuddy.press_button");
             color = 0xFFFFFF55;
         } else if (!service.error().isEmpty()) {
             status = Component.translatable("screen.saintscontrolbuddy.error", service.error());
             color = 0xFFFF5555;
         } else if (service.controllerConnected()) {
-            status = Component.translatable("screen.saintscontrolbuddy.hint.sections",
-                    service.buttonLabel(SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_SHOULDER),
-                    service.buttonLabel(SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER));
+            if (mappingPage || !devicePage) {
+                status = Component.translatable("screen.saintscontrolbuddy.hint.sections_pages",
+                        service.buttonLabel(SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_SHOULDER),
+                        service.buttonLabel(SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER),
+                        service.buttonLabel(ControllerBindings.LEFT_TRIGGER),
+                        service.buttonLabel(ControllerBindings.RIGHT_TRIGGER));
+            } else {
+                status = Component.translatable("screen.saintscontrolbuddy.hint.sections",
+                        service.buttonLabel(SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_SHOULDER),
+                        service.buttonLabel(SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER));
+            }
         }
         List<FormattedCharSequence> lines = status == null ? List.of() : font.split(status, Math.max(1, width - 24));
         if (devicePage && !mappingPage && service.hasGamepad()) {

@@ -16,6 +16,7 @@
   "screen.saintscontrolbuddy.input": "Input settings",
   "screen.saintscontrolbuddy.keyboard": "Keyboard and mouse settings",
   "screen.saintscontrolbuddy.hint.sections": "%s / %s: Change section",
+  "screen.saintscontrolbuddy.hint.sections_pages": "%s / %s: Change section   %s / %s: Previous / next page",
   "screen.saintscontrolbuddy.hint.options": "%s: Options",
   "screen.saintscontrolbuddy.hint.controls": "%s: Controller settings",
   "screen.saintscontrolbuddy.hint.inventory": "%s: Pick up   %s: Split   %s: Quick move   %s: Back",
@@ -80,6 +81,11 @@
   "screen.saintscontrolbuddy.left_trigger": "Left trigger",
   "screen.saintscontrolbuddy.raw_button": "Raw button %s",
   "screen.saintscontrolbuddy.press_button": "Release all buttons, then press a button or trigger. Done cancels.",
+  "screen.saintscontrolbuddy.press_combo_first": "Release all buttons, then press the first button. Done cancels.",
+  "screen.saintscontrolbuddy.press_combo_second": "Release all buttons, then press a different second button. Done cancels.",
+  "screen.saintscontrolbuddy.mode_single": "Single",
+  "screen.saintscontrolbuddy.mode_combo": "Combo",
+  "screen.saintscontrolbuddy.combo": "%s + %s",
   "screen.saintscontrolbuddy.previous": "Previous",
   "screen.saintscontrolbuddy.next": "Next",
   "controller.saintscontrolbuddy.jump": "Jump",
@@ -94,5 +100,6 @@
   "controller.saintscontrolbuddy.hotbar_previous": "Previous hotbar",
   "controller.saintscontrolbuddy.hotbar_next": "Next hotbar",
   "controller.saintscontrolbuddy.pause": "Pause",
-  "controller.saintscontrolbuddy.voxelmap": "VoxelMap world map"
+  "controller.saintscontrolbuddy.voxelmap": "VoxelMap world map",
+  "controller.saintscontrolbuddy.xaeromap": "Xaero world map"
 }
