@@ -44,6 +44,7 @@ public final class ControllerService {
     private final Minecraft client;
     private final VirtualCursor cursor = new VirtualCursor();
     private final VoxelMapControls voxelMap = new VoxelMapControls();
+    private final VoxelMapOptionsControls voxelOptions = new VoxelMapOptionsControls();
     private final ControllerBindings bindings = new ControllerBindings();
     private final GameplayBindings gameplayBindings = new GameplayBindings();
     private final MapZoomControls mapZoom = new MapZoomControls();
@@ -461,6 +462,7 @@ public final class ControllerService {
     }
 
     private void navigateScreen(Minecraft client, Screen screen) {
+        boolean voxelSettings = VoxelMapOptionsControls.isOptions(screen) && voxelOptions.available(screen);
         if (screen instanceof ControllerScreen controllerScreen && controllerScreen.waitingForInput()) {
             cursor.resetVirtual(client);
             navigationDirection = 0;
@@ -494,6 +496,18 @@ public final class ControllerService {
             if (newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
                 cursor.resetVirtual(client);
                 WorldCreationControls.switchTab(screen, false);
+                return;
+            }
+        }
+        if (voxelSettings) {
+            if (newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
+                cursor.resetVirtual(client);
+                voxelOptions.changeCategory(screen, -1);
+                return;
+            }
+            if (newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
+                cursor.resetVirtual(client);
+                voxelOptions.changeCategory(screen, 1);
                 return;
             }
         }
@@ -608,7 +622,10 @@ public final class ControllerService {
             navigationTicks = 0;
         } else if (direction != navigationDirection || ++navigationTicks >= 6) {
             navigationTicks = 0;
-            if (screen instanceof AbstractContainerScreen<?> inventory) {
+            if (voxelSettings) {
+                cursor.resetVirtual(client);
+                voxelOptions.navigate(screen, direction);
+            } else if (screen instanceof AbstractContainerScreen<?> inventory) {
                 if (screen instanceof AbstractRecipeBookScreen<?> recipeScreen && RecipeBookControls.visible(recipeScreen)) {
                     switch (direction) {
                         case 1 -> RecipeBookControls.move(client, recipeScreen, cursor, 0, -1);
@@ -666,6 +683,8 @@ public final class ControllerService {
         if (newPress(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH)) {
             if (container || cursor.visible(screen)) {
                 cursor.press(client, screen, 1, false);
+            } else if (voxelSettings && voxelOptions.activate(screen)) {
+                return;
             } else {
                 key(screen, SDLScancode.SDL_SCANCODE_RETURN, SDLKeycode.SDLK_RETURN);
             }

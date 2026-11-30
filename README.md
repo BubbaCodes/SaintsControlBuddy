@@ -108,6 +108,12 @@ keyboard keys. Xaero's map pans by dragging from the center with the cursor.
 Waypoint names and coordinate entry still require a keyboard. If a
 default map shortcut conflicts with an existing custom binding, rebind it.
 
+In VoxelMap Options, the shoulder buttons switch categories and the D-pad
+moves among the selected category's options, scrolling as needed. Use the
+bottom face button to activate an option; use left or right to adjust a
+focused slider. Key-binding capture and text fields still require
+a keyboard.
+
 In the inventory, crafting table and other vanilla recipe-book screens, press
 View / Share / Minus (the controller's back button) to open or close the recipe
 book. While it is open, the D-pad navigates recipes, the bottom face button
